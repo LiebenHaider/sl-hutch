@@ -170,6 +170,6 @@ def _summary(results):
 
 
 if __name__ == "__main__":
-    run(data_dir="datasets/perturb-cite-seq",
+    run(data_dir="perturb-cite-seq",
         conditions=("cocult", "control", "ifn"),
         seeds=(0,1,2,3,4), n_genes=61, epochs=100)
