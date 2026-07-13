@@ -1,23 +1,33 @@
 """
-nodags_perturb_plot.py  --  3-panel figure for Perturb-seq clean-NODAGS results
-===============================================================================
+nodags_perturb_plot.py  --  3-panel figure from per-cell Perturb-seq result files
+=================================================================================
 
-One row, three columns:
-  (1) cocult held-out NLL trajectory over epochs, masked vs unmasked (mean+/-std)
-  (2) final held-out NLL box plot across all three conditions, masked vs unmasked
-  (3) MAE box plot across all three conditions, masked vs unmasked
+Aggregates perturb_results/{cond}_seed{s}_{masked|unmasked}.pt (one file per
+SLURM cell) into:
+  (1) cocult held-out NLL trajectory, masked vs unmasked (mean+/-std over seeds)
+  (2) final held-out NLL box plot across all three conditions
+  (3) MAE box plot across all three conditions
 
-Loads perturb_results.pt (dict from nodags_perturb.run) or takes the dict.
+Usage:  python nodags_perturb_plot.py            # reads perturb_results/
 """
 
+import os
+import glob
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
 import seaborn as sns
+from matplotlib.patches import Patch
 
 
-def _load(res):
-    return torch.load(res, weights_only=False) if isinstance(res, str) else res
+def load_cells(results_dir="perturb_results"):
+    """Return nested dict: results[condition][masked|unmasked] = list of cell dicts."""
+    out = {}
+    for f in glob.glob(os.path.join(results_dir, "*.pt")):
+        d = torch.load(f, weights_only=False)
+        cond = d["condition"]; key = "masked" if d["masked"] else "unmasked"
+        out.setdefault(cond, {"masked": [], "unmasked": []})[key].append(d)
+    return out
 
 
 def _traj(results, cond, key):
@@ -31,16 +41,33 @@ def _traj(results, cond, key):
             np.array([np.std(per[e]) for e in ep]))
 
 
-def make_figure(results, trajectory_condition="cocult", save=None):
-    results = _load(results)
-    conditions = list(results.keys())
+def _box(ax, results, conditions, metric, c_un, c_ma):
+    positions, data, colors, ticks = [], [], [], []
+    width = 0.35
+    for i, cond in enumerate(conditions):
+        u = [r[metric] for r in results[cond]["unmasked"]]
+        m = [r[metric] for r in results[cond]["masked"]]
+        positions += [i - width/2, i + width/2]
+        data += [u, m]; colors += [c_un, c_ma]; ticks.append(i)
+    bp = ax.boxplot(data, positions=positions, widths=width*0.9,
+                    patch_artist=True, showmeans=True,
+                    medianprops=dict(color="black"))
+    for patch, color in zip(bp["boxes"], colors):
+        patch.set_facecolor(color); patch.set_alpha(0.6)
+    ax.set_xticks(ticks); ax.set_xticklabels(conditions)
+    ax.legend(handles=[Patch(facecolor=c_un, alpha=0.6, label="unmasked"),
+                       Patch(facecolor=c_ma, alpha=0.6, label="masked")], frameon=True)
+
+
+def make_figure(results_dir="perturb_results", trajectory_condition="cocult",
+                save="fig_perturb.pdf"):
+    results = load_cells(results_dir)
+    conditions = sorted(results.keys())
     sns.set_theme(style="whitegrid", context="paper", font_scale=1.1)
-    pal = sns.color_palette("colorblind")
-    c_un, c_ma = pal[3], pal[0]
+    pal = sns.color_palette("colorblind"); c_un, c_ma = pal[3], pal[0]
 
     fig, ax = plt.subplots(1, 3, figsize=(16, 4.5))
 
-    # ---- (1) NLL trajectory, one condition ----
     for key, color, lab in [("unmasked", c_un, "unmasked"), ("masked", c_ma, "masked")]:
         ep, m, s = _traj(results, trajectory_condition, key)
         ax[0].plot(ep, m, color=color, lw=2, label=lab)
@@ -49,12 +76,10 @@ def make_figure(results, trajectory_condition="cocult", save=None):
                     loc="left", fontweight="bold")
     ax[0].set_xlabel("epoch"); ax[0].set_ylabel("val NLL"); ax[0].legend(frameon=True)
 
-    # ---- (2) final NLL box plot, all conditions ----
     _box(ax[1], results, conditions, "final_nll", c_un, c_ma)
     ax[1].set_title("Held-out NLL (final)", loc="left", fontweight="bold")
     ax[1].set_ylabel("val NLL")
 
-    # ---- (3) MAE box plot, all conditions ----
     _box(ax[2], results, conditions, "mae", c_un, c_ma)
     ax[2].set_title("Interventional conditional-mean MAE", loc="left", fontweight="bold")
     ax[2].set_ylabel("MAE")
@@ -64,31 +89,17 @@ def make_figure(results, trajectory_condition="cocult", save=None):
         plt.savefig(save, dpi=300)
     plt.show(); plt.close()
 
-
-def _box(ax, results, conditions, metric, c_un, c_ma):
-    """Grouped box plot: for each condition, unmasked vs masked side by side."""
-    positions, data, colors, ticks = [], [], [], []
-    width = 0.35
-    for i, cond in enumerate(conditions):
-        u = [r[metric] for r in results[cond]["unmasked"]]
-        m = [r[metric] for r in results[cond]["masked"]]
-        positions += [i - width/2, i + width/2]
-        data += [u, m]
-        colors += [c_un, c_ma]
-        ticks.append(i)
-    bp = ax.boxplot(data, positions=positions, widths=width*0.9,
-                    patch_artist=True, showmeans=True,
-                    medianprops=dict(color="black"))
-    for patch, color in zip(bp["boxes"], colors):
-        patch.set_facecolor(color); patch.set_alpha(0.6)
-    ax.set_xticks(ticks); ax.set_xticklabels(conditions)
-    # legend proxies
-    from matplotlib.patches import Patch
-    ax.legend(handles=[Patch(facecolor=c_un, alpha=0.6, label="unmasked"),
-                       Patch(facecolor=c_ma, alpha=0.6, label="masked")],
-              frameon=True)
+    # also print the paired summary
+    print("=" * 60)
+    for cond in conditions:
+        for metric in ["final_nll", "mae"]:
+            um = {r["seed"]: r[metric] for r in results[cond]["unmasked"]}
+            ma = {r["seed"]: r[metric] for r in results[cond]["masked"]}
+            common = sorted(set(um) & set(ma))
+            d = np.array([ma[s] - um[s] for s in common])
+            print(f"  {cond:8s} {metric:9s}: diff(m-u)={d.mean():+.4f} +/- {d.std():.4f}  (n={len(common)})")
+    print("=" * 60)
 
 
 if __name__ == "__main__":
-    make_figure("perturb_results.pt", trajectory_condition="cocult",
-                save="fig_perturb.pdf")
+    make_figure()

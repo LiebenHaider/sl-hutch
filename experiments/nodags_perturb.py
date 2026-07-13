@@ -65,9 +65,9 @@ def load_perturb_seq(data_dir, condition, n_genes=61, n_valid=6, split_seed=0):
 
 
 # ---- NLL (per-observed-gene) ----
-def dataset_nll(resb, data_np, intervention_set, noise_scale):
+def dataset_nll(resb, data_np, intervention_set, noise_scale, device="cpu"):
     resb.eval()
-    x = torch.tensor(data_np, dtype=torch.float)
+    x = torch.tensor(data_np, dtype=torch.float, device=device)
     n = x.shape[1]
     observed = np.setdiff1d(np.arange(n), intervention_set if intervention_set[0] is not None else [])
     e, logdetgrad = resb(x, intervention_set, logdet=True, neumann_grad=False)
@@ -95,17 +95,18 @@ def conditional_mean_mae(resb, val_datasets, val_inters, device="cpu"):
 
 # ---- train, logging NLL per epoch + final NLL/MAE ----
 def train(resb, train_d, train_i, val_d, val_i, noise_scale, epochs=100, lr=1e-3,
-          batch_size=256, measure_every=1, seed=0):
+          batch_size=256, measure_every=1, seed=0, device="cpu"):
     torch.manual_seed(seed)
     opt = torch.optim.Adam(resb.parameters(), lr=lr)
     n = train_d[0].shape[1]
-    set_tensors = [(torch.tensor(d, dtype=torch.float), s) for d, s in zip(train_d, train_i)]
+    set_tensors = [(torch.tensor(d, dtype=torch.float).to(device), s) for d, s in zip(train_d, train_i)]
     history = []
     for epoch in range(epochs):
         resb.train()
         ep_loss, nb = 0.0, 0
         for si in np.random.permutation(len(set_tensors)):
             x, s = set_tensors[si]
+            x = x.to(device)
             perm = torch.randperm(len(x))
             for b in range(0, len(x) - batch_size + 1, batch_size):
                 xb = x[perm[b:b+batch_size]]
@@ -120,11 +121,11 @@ def train(resb, train_d, train_i, val_d, val_i, noise_scale, epochs=100, lr=1e-3
                         m.compute_weight(update=True, n_iterations=5)
                 ep_loss += loss.item(); nb += 1
         if epoch % measure_every == 0:
-            nll = float(np.mean([dataset_nll(resb, val_d[i], val_i[i], noise_scale)
+            nll = float(np.mean([dataset_nll(resb, val_d[i], val_i[i], noise_scale, device)
                                  for i in range(len(val_d))]))
             history.append({"epoch": epoch, "val_nll": nll})
             print(f"  ep {epoch:3d} | train_loss={ep_loss/max(nb,1):.3f} | val_nll={nll:.4f}")
-    mae = conditional_mean_mae(resb, val_d, val_i)
+    mae = conditional_mean_mae(resb, val_d, val_i, device=device)
     return history, history[-1]["val_nll"] if history else float("nan"), mae
 
 
