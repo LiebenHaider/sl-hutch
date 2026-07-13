@@ -1,49 +1,138 @@
+"""
+plotting.py
+===========
+
+Two plots, exactly in the style of the user's original Figure 1.
+
+  plot_standard(...) : the BASIC estimator. k=1 term hallucinating variance
+                       around the theoretical zero (the variance tax), plus the
+                       expansion-components and accuracy panels as single plots.
+
+  plot_neumann(...)  : the NEUMANN surrogate. The unmasked surrogate carries the
+                       structural-zero contribution in its k=0 initialization;
+                       the masked surrogate drops it. Same single-line aesthetic.
+
+Standalone (matplotlib + seaborn). Saves to ./results if save=True.
+"""
+
+import os
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-def plot_logdet_validation(results_dict, save=True):
-    log_trace_k1_exact = results_dict["log_trace_k1_exact"]
-    est_trace_k1       = results_dict["est_trace_k1"]
-    log_exact          = results_dict["log_exact"]
-    log_trace_k2_exact = results_dict["log_trace_k2_exact"]
-    est_trace_k2       = results_dict["est_trace_k2"]
-    log_trace_k3_exact = results_dict["log_trace_k3_exact"]
-    est_trace_k3       = results_dict["est_trace_k3"]
-    est_trace_total    = results_dict["est_trace_total"]
-    est_trace_total_w1 = results_dict["est_trace_total_w1"]
 
+def _style():
     sns.set_theme(style="whitegrid", context="paper", font_scale=1.2)
-    palette = sns.color_palette("colorblind")
-    fig, axes = plt.subplots(3, 1, figsize=(10, 12), sharex=True)
+    return sns.color_palette("colorblind")
 
-    ax = axes[0]
-    sns.lineplot(data=est_trace_k1, ax=ax, color=palette[3], alpha=0.4, label='Stochastic Est (k=1)', linewidth=1)
-    ax.axhline(0, color='black', linestyle='--', linewidth=1.5, label='Theoretical Trace(J) = 0')
-    ax.set_title(r"$\mathbf{k=1}$ Term: Theoretical Zero vs. Estimator Noise", loc='left', fontweight='bold')
-    
-    ax = axes[1]
-    sns.lineplot(data=log_exact, ax=ax, color='black', linewidth=2.5, label='Exact LogDet (GT)', zorder=5)
-    k2_exact = [-0.5 * x for x in log_trace_k2_exact]
-    sns.lineplot(data=k2_exact, ax=ax, color=palette[0], linewidth=2, label=r'$-0.5 \cdot Tr(J^2)$ [Exact]')
-    sns.lineplot(data=est_trace_k2, ax=ax, color=palette[0], alpha=0.6, linestyle=':', label='k=2 [Stochastic]')
-    k3_exact = [(1/3) * x for x in log_trace_k3_exact]
-    sns.lineplot(data=k3_exact, ax=ax, color=palette[2], linewidth=2, label=r'$+\frac{1}{3} \cdot Tr(J^3)$ [Exact]')
-    sns.lineplot(data=est_trace_k3, ax=ax, color=palette[2], alpha=0.6, linestyle=':', label='k=3 [Stochastic]')
-    ax.set_title(r"Taylor Expansion Components ($k=2, k=3$)", loc='left', fontweight='bold')
 
-    ax = axes[2]
-    sns.lineplot(data=log_exact, ax=ax, color='black', linewidth=2.5, label='Exact LogDet', zorder=5)
-    sns.lineplot(data=est_trace_total, ax=ax, color=palette[1], linewidth=2, label=r'Total Est ($k \geq 2$)')
-    sns.lineplot(data=est_trace_total_w1, ax=ax, color=palette[4], linewidth=1, alpha=0.6, label='Total Est (Incl. $k=1$)')
-    ax.set_title("Stochastic Approximation Accuracy", loc='left', fontweight='bold')
-
-    for ax in axes:
-        ax.legend(frameon=True, loc='upper right', fontsize='small')
-        ax.set_ylabel("LogDet Units")
-        sns.despine(ax=ax, left=True, bottom=True)
-
-    axes[2].set_xlabel("Training Epochs")
-    plt.tight_layout()
+def _save(name, save):
     if save:
-        plt.savefig("validation.pdf", dpi=300)
+        os.makedirs("./results", exist_ok=True)
+        plt.savefig(f"./results/{name}.pdf", dpi=300)
     plt.show()
+    plt.close()
+
+
+# ---------------------------------------------------------------------------
+# PLOT 1 : STANDARD (basic) estimator -- the user's original three single plots
+# ---------------------------------------------------------------------------
+def plot_standard(results_dict, save=True):
+    r = results_dict
+    palette = _style()
+
+    # (a) k=1 noise vs theoretical zero
+    plt.figure(figsize=(10, 4))
+    sns.lineplot(data=r["est_trace_k1"], color=palette[3], alpha=0.4,
+                 label='Stochastic Est (k=1)', linewidth=1)
+    plt.axhline(0, color='black', linestyle='--', linewidth=1.5,
+                label='Theoretical Trace(J) = 0')
+    plt.title(r"$\mathbf{k=1}$ Term: Theoretical Zero vs. Estimator Noise",
+              loc='left', fontweight='bold')
+    plt.legend(frameon=True, loc='upper right', fontsize='small')
+    plt.ylabel("LogDet Units")
+    sns.despine(left=True, bottom=True)
+    plt.xlabel("Training Epochs")
+    plt.tight_layout()
+    _save("standard_noise", save)
+
+    # (b) expansion components k=2, k=3
+    palette = _style()
+    plt.figure(figsize=(10, 4))
+    sns.lineplot(data=r["log_exact"], color='black', linewidth=2.5,
+                 label='Exact LogDet (GT)', zorder=5)
+    k2_exact = [-0.5 * x for x in r["log_trace_k2_exact"]]
+    sns.lineplot(data=k2_exact, color=palette[0], linewidth=2,
+                 label=r'$-0.5 \cdot Tr(J^2)$ [Exact]')
+    sns.lineplot(data=r["est_trace_k2"], color=palette[0], alpha=0.6,
+                 linestyle=':', label='k=2 [Stochastic]')
+    k3_exact = [(1/3) * x for x in r["log_trace_k3_exact"]]
+    sns.lineplot(data=k3_exact, color=palette[2], linewidth=2,
+                 label=r'$+\frac{1}{3} \cdot Tr(J^3)$ [Exact]')
+    sns.lineplot(data=r["est_trace_k3"], color=palette[2], alpha=0.6,
+                 linestyle=':', label='k=3 [Stochastic]')
+    plt.title(r"Taylor Expansion Components ($k=2, k=3$)",
+              loc='left', fontweight='bold')
+    plt.legend(frameon=True, loc='upper right', fontsize='small')
+    plt.ylabel("LogDet Units")
+    sns.despine(left=True, bottom=True)
+    plt.xlabel("Training Epochs")
+    plt.tight_layout()
+    _save("standard_exp_components", save)
+
+    # (c) total accuracy: k>=2 vs incl. k=1
+    palette = _style()
+    plt.figure(figsize=(10, 4))
+    sns.lineplot(data=r["log_exact"], color='black', linewidth=2.5,
+                 label='Exact LogDet', zorder=5)
+    sns.lineplot(data=r["est_trace_total"], color=palette[1], linewidth=2,
+                 label=r'Total Est ($k \geq 2$)')
+    sns.lineplot(data=r["est_trace_total_w1"], color=palette[4], linewidth=1,
+                 alpha=0.6, label='Total Est (Incl. $k=1$)')
+    plt.title("Stochastic Approximation Accuracy", loc='left', fontweight='bold')
+    plt.legend(frameon=True, loc='upper right', fontsize='small')
+    plt.ylabel("LogDet Units")
+    sns.despine(left=True, bottom=True)
+    plt.xlabel("Training Epochs")
+    plt.tight_layout()
+    _save("standard_stoch_approx", save)
+
+
+# ---------------------------------------------------------------------------
+# PLOT 2 : NEUMANN surrogate -- unmasked (carries Tr(J) in the seed) vs masked
+# ---------------------------------------------------------------------------
+def plot_neumann(results_dict, save=True):
+    r = results_dict
+    palette = _style()
+
+    plt.figure(figsize=(10, 4))
+    sns.lineplot(data=r["neu_unmasked"], color=palette[3], alpha=0.5,
+                 label='Neumann surrogate (unmasked, incl. $k{=}0$ seed)',
+                 linewidth=1)
+    sns.lineplot(data=r["neu_masked"], color=palette[0], alpha=0.9,
+                 label='Neumann surrogate (masked, seed $\\to 0$)',
+                 linewidth=1.5)
+    plt.title(r"Neumann Surrogate: Structural-Zero Contribution in the $k{=}0$ Seed",
+              loc='left', fontweight='bold')
+    plt.legend(frameon=True, loc='upper right', fontsize='small')
+    plt.ylabel("Surrogate Units")
+    sns.despine(left=True, bottom=True)
+    plt.xlabel("Training Epochs")
+    plt.tight_layout()
+    _save("neumann_surrogate", save)
+
+    # difference: what the seed contributes (should track the k=1 tax)
+    palette = _style()
+    diff = [u - m for u, m in zip(r["neu_unmasked"], r["neu_masked"])]
+    plt.figure(figsize=(10, 4))
+    sns.lineplot(data=diff, color=palette[3], alpha=0.6,
+                 label=r'Unmasked $-$ Masked (seed contribution)', linewidth=1)
+    plt.axhline(0, color='black', linestyle='--', linewidth=1.5,
+                label='Expected contribution = Tr(J) = 0')
+    plt.title(r"Seed Contribution to the Surrogate (Expected Zero)",
+              loc='left', fontweight='bold')
+    plt.legend(frameon=True, loc='upper right', fontsize='small')
+    plt.ylabel("Surrogate Units")
+    sns.despine(left=True, bottom=True)
+    plt.xlabel("Training Epochs")
+    plt.tight_layout()
+    _save("neumann_seed_contribution", save)
