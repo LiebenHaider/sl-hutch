@@ -1,15 +1,13 @@
 """
-nodags_diag_gate.py  --  Stage 1 diagonal gate for the NODAGS branch
+nodags_diag_check.py
 ====================================================================
 
-Confirms diag(J)=0 on the gumbelSoftMLP residual branch (self-loops forbidden),
-so Tr(J) is a structural zero. Precondition for everything else.
-
-Run IN YOUR REPO (real NODAGS imports).
+Confirms diag(J)=0 on the gumbelSoftMLP,
+so Tr(J) is a structural zero.
 """
 
 import torch
-from functions import gumbelSoftMLP        # <-- EDIT path if needed
+from functions import gumbelSoftMLP
 
 def diag_gate(n_nodes=10, lip_constant=0.9, n_hidden=1, activation="tanh",
               batch=32, n_checks=5, seed=0):

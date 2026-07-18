@@ -1,11 +1,11 @@
 """
-run_perturb_cell.py  --  one clean-NODAGS Perturb-seq cell (condition, seed, masked)
+run_perturb_cell.py
 ====================================================================================
 
-One SLURM job = one call. Trains the clean NODAGS model on one condition/seed,
+Trains the clean NODAGS model on one condition/seed,
 masked or unmasked, saves per-epoch NLL trajectory + final NLL + MAE to one file.
 
-Usage (what SLURM calls):
+Usage (for SLURM-like clusters):
     python run_perturb_cell.py --condition cocult --seed 3 --masked 1 \
         --epochs 100 --n_genes 61 --data_dir datasets/perturb-cite-seq --out perturb_results
 

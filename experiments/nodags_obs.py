@@ -1,28 +1,8 @@
-"""
-nodags_stage1.py  --  Stage 1 controlled experiment on NODAGS
-=============================================================
-
-The clean controlled model: NODAGS iResBlock(gumbelSoftMLP) trained on
-nonlinearSEM data, no confounders (NODAGS has none), observational only.
-Masked vs unmasked, EXTENSIVE per-epoch logging so we can see exactly what
-masking does without the DCCD confounds.
-
-Logged per epoch (everything):
-  MECHANISM:  exact Tr(J), Tr(J^2); k=1 term variance; variance ratio (basic
-              & neumann); unbiasedness shift (basic & neumann); Lemma-1 var
-  DOWNSTREAM: train NLL, val NLL; SHD, AUROC, AUPRC vs true graph
-  OPTIMIZATION: loss, grad-norm (total), grad-norm of the log-det term,
-              adjacency commitment
-  All at a frozen observational J for the mechanism metrics.
-
-Run IN YOUR REPO. EDIT import paths.
-"""
-
 import numpy as np
 import torch
 import torch.nn as nn
 
-# NODAGS real modules (EDIT paths)
+# NODAGS impotz
 from functions import gumbelSoftMLP
 from resblock import iResBlock
 import resblock as resblock_mod

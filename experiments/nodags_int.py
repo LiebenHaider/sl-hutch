@@ -1,21 +1,12 @@
 """
 nodags_stage2.py  --  Stage 2: NODAGS controlled experiment WITH interventions
 ==============================================================================
-
-Same clean model as Stage 1, but training on observational + interventional data
-(NODAGS's native regime). Interventional data makes cyclic structure identifiable,
-so SHD/AUROC/AUPRC should improve over observational-only Stage 1.
-
-Reuses everything from nodags_stage1 and only changes: observational_only=False,
-and the training loop iterates over intervention sets with their masks.
-
-Run IN YOUR REPO.
 """
 
 import numpy as np
 import torch
 
-from nodags_stage1 import (install_masking, set_mask, make_data, edge_metrics,
+from experiments.nodags_obs import (install_masking, set_mask, make_data, edge_metrics,
                            mechanism_metrics, dataset_nll, gumbelSoftMLP, iResBlock,
                            standard_normal_logprob)
 

@@ -1,13 +1,6 @@
 """
-nodags_plots.py  --  publication figures for Stage 1 & Stage 2
+nodags_plots.py  --  publication figures for obs and int synthetic experiments
 ==============================================================
-
-Produces:
-  fig_mechanism   : variance ratio + Tr(J) over training (the mechanism holds)
-  fig_downstream  : NLL and structure recovery (SHD/AUROC/AUPRC), masked vs unmasked
-  fig_summary_bar : final paired differences across metrics, both stages
-
-Load results saved by run_stage1/run_stage2 (torch.save). Pass the dict or a path.
 """
 
 import numpy as np

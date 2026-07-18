@@ -9,7 +9,8 @@ class GumbelAdjacency(torch.nn.Module):
     Probabilistic mask used for DAG learning.
     Can sample a matrix and backpropagate using the
     Gumbel straigth-through estimator.
-    :param int num_vars: number of variables
+    Args:
+    num_vars (int): number of variables
     """
 
     def __init__(self, num_rows, num_cols=None):

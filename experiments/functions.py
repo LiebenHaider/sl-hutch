@@ -1,3 +1,8 @@
+"""
+---------------------------------------------------------
+Taken from https://github.com/Genentech/nodags-flows.git
+---------------------------------------------------------
+"""
 import numpy as np
 import torch 
 import torch.nn as nn

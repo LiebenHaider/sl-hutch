@@ -1,9 +1,9 @@
 """
-nodags_perturb_plot.py  --  3-panel figure from per-cell Perturb-seq result files
+nodags_perturb_plot.py
 =================================================================================
 
 Aggregates perturb_results/{cond}_seed{s}_{masked|unmasked}.pt (one file per
-SLURM cell) into:
+SLURM submission) into:
   (1) cocult held-out NLL trajectory, masked vs unmasked (mean+/-std over seeds)
   (2) final held-out NLL box plot across all three conditions
   (3) MAE box plot across all three conditions
@@ -44,6 +44,7 @@ def _traj(results, cond, key):
 def _box(ax, results, conditions, metric, c_un, c_ma):
     positions, data, colors, ticks = [], [], [], []
     width = 0.35
+    condition_names = ["co-culture", "control", r"ifn-$\gamma$"]
     for i, cond in enumerate(conditions):
         u = [r[metric] for r in results[cond]["unmasked"]]
         m = [r[metric] for r in results[cond]["masked"]]
@@ -54,7 +55,7 @@ def _box(ax, results, conditions, metric, c_un, c_ma):
                     medianprops=dict(color="black"))
     for patch, color in zip(bp["boxes"], colors):
         patch.set_facecolor(color); patch.set_alpha(0.6)
-    ax.set_xticks(ticks); ax.set_xticklabels(conditions)
+    ax.set_xticks(ticks); ax.set_xticklabels(condition_names)
     ax.legend(handles=[Patch(facecolor=c_un, alpha=0.6, label="unmasked"),
                        Patch(facecolor=c_ma, alpha=0.6, label="masked")], frameon=True)
 
@@ -64,7 +65,7 @@ def make_figure(results_dir="perturb_results", trajectory_condition="cocult",
     results = load_cells(results_dir)
     conditions = sorted(results.keys())
     sns.set_theme(style="whitegrid", context="paper", font_scale=1.1)
-    pal = sns.color_palette("colorblind"); c_un, c_ma = pal[3], pal[0]
+    pal = sns.color_palette("colorblind"); c_un, c_ma = pal[2], pal[4]
 
     fig, ax = plt.subplots(1, 3, figsize=(16, 4.5))
 
@@ -72,16 +73,16 @@ def make_figure(results_dir="perturb_results", trajectory_condition="cocult",
         ep, m, s = _traj(results, trajectory_condition, key)
         ax[0].plot(ep, m, color=color, lw=2, label=lab)
         ax[0].fill_between(ep, m - s, m + s, color=color, alpha=0.2)
-    ax[0].set_title(f"Held-out NLL trajectory ({trajectory_condition})",
+    ax[0].set_title(f"a) Held-out NLL trajectory (co-culture)",
                     loc="left", fontweight="bold")
     ax[0].set_xlabel("epoch"); ax[0].set_ylabel("val NLL"); ax[0].legend(frameon=True)
 
     _box(ax[1], results, conditions, "final_nll", c_un, c_ma)
-    ax[1].set_title("Held-out NLL (final)", loc="left", fontweight="bold")
+    ax[1].set_title("b) Held-out NLL (final)", loc="left", fontweight="bold")
     ax[1].set_ylabel("val NLL")
 
     _box(ax[2], results, conditions, "mae", c_un, c_ma)
-    ax[2].set_title("Interventional conditional-mean MAE", loc="left", fontweight="bold")
+    ax[2].set_title("c) Interventional conditional-mean MAE", loc="left", fontweight="bold")
     ax[2].set_ylabel("MAE")
 
     plt.tight_layout()
@@ -89,7 +90,7 @@ def make_figure(results_dir="perturb_results", trajectory_condition="cocult",
         plt.savefig(save, dpi=300)
     plt.show(); plt.close()
 
-    # also print the paired summary
+    # also print paired summary
     print("=" * 60)
     for cond in conditions:
         for metric in ["final_nll", "mae"]:

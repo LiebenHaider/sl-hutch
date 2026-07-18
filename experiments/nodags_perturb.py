@@ -1,23 +1,6 @@
 """
-nodags_perturb.py  --  clean NODAGS model on real Perturb-CITE-seq (NLL + MAE)
+nodags_perturb.py  --  Peturbation experiments
 ==============================================================================
-
-Runs the CLEAN NODAGS model (iResBlock(gumbelSoftMLP), no confounders, no root
-solver) on real Perturb-CITE-seq data, masked vs unmasked, matched splits.
-
-Purpose: DCCD-CONF showed a small NLL cost from masking on this data. If the
-CLEAN model shows NO cost on the SAME data, the cost is attributable to DCCD's
-confounder/root machinery, not the mechanism. This closes that argument on real
-data.
-
-Metrics (no ground-truth graph -> no SHD/AUROC/AUPRC):
-  - held-out NLL (per-observed-gene, same convention as the DCCD runs)
-  - MAE of the predicted interventional conditional mean (NODAGS's own metric:
-    predictConditionalMean vs empirical held-out mean)
-
-No mechanism/variance logging (already established).
-
-Run IN YOUR REPO. EDIT import paths.
 """
 
 import os
@@ -34,7 +17,6 @@ from nodags_masked_estimators import (basic_logdet_estimator_masked,
                                       neumann_logdet_estimator_masked)
 
 
-# ---- masking injection (same pattern as stage 1/2) ----
 _MASK = False
 def _basic(g, x, nps, ve, cf, tr):
     return basic_logdet_estimator_masked(g, x, nps, ve, cf, tr, mask_structural_zero=_MASK)
@@ -47,7 +29,7 @@ def set_mask(flag):
     global _MASK; _MASK = flag
 
 
-# ---- Perturb-seq loader, matched seeded splits (same as DCCD runs) ----
+# ---- Perturb-seq loader ----
 def load_perturb_seq(data_dir, condition, n_genes=61, n_valid=6, split_seed=0):
     cdir = os.path.join(data_dir, condition)
     train = [np.load(os.path.join(cdir, "training_data", f"dataset-{i}.npy")) for i in range(55)]
@@ -76,7 +58,7 @@ def dataset_nll(resb, data_np, intervention_set, noise_scale, device="cpu"):
     return (-logpx.mean().item()) / len(observed)
 
 
-# ---- MAE via NODAGS's predictConditionalMean definition ----
+# ---- MAE with NODAGS predictConditionalMean definition ----
 def _pred_cond_mean(resb, dataset, intervention_set, device="cpu"):
     noise_scale = np.diag(np.exp(resb.var.detach().cpu().numpy()))
     latent = np.random.randn(dataset.shape[0], dataset.shape[1]) @ noise_scale
