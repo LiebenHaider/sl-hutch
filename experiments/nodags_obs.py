@@ -12,10 +12,6 @@ from graph import cyclic_graph_generator  # or DirectedGraphGenerator
 from nodags_masked_estimators import (basic_logdet_estimator_masked,
                                       neumann_logdet_estimator_masked)
 
-
-# ======================================================================
-# 1. Masking injection: monkey-patch NODAGS's estimators with maskable ones.
-# ======================================================================
 _MASK = False
 
 def _basic(g, x, nps, ve, cf, tr):
@@ -33,9 +29,6 @@ def set_mask(flag):
     _MASK = flag
 
 
-# ======================================================================
-# 2. Data: nonlinearSEM (no confounders in NODAGS), observational + optional inter.
-# ======================================================================
 def make_data(n_nodes, n_samples, noise_scale, seed, observational_only=True,
               n_interventions=None, device="cpu"):
     np.random.seed(seed); torch.manual_seed(seed)
@@ -58,9 +51,6 @@ def make_data(n_nodes, n_samples, noise_scale, seed, observational_only=True,
     return datasets, inter_sets, true_W, sem
 
 
-# ======================================================================
-# 3. Metrics
-# ======================================================================
 def edge_metrics(P, true_W, threshold=0.5, transpose_true=False):
     from sklearn.metrics import roc_auc_score, average_precision_score
     P = P.detach().cpu().numpy() if torch.is_tensor(P) else np.asarray(P)
@@ -145,10 +135,6 @@ def mechanism_metrics(resb, x, n_probes=128, K=5):
         f.gumbel_soft_layer.forward = orig
     return out
 
-
-# ======================================================================
-# 4. NLL (NODAGS convention) on a set of data
-# ======================================================================
 def dataset_nll(resb, data_np, intervention_set, noise_scale):
     resb.eval()
     x = torch.tensor(data_np, dtype=torch.float)
@@ -160,10 +146,6 @@ def dataset_nll(resb, data_np, intervention_set, noise_scale):
     n_obs = len(observed)
     return (-logpx.mean().item()) / n_obs      # per-dimension
 
-
-# ======================================================================
-# 5. Training with extensive logging
-# ======================================================================
 def train(resb, datasets, inter_sets, true_W, noise_scale, epochs=100, lr=1e-3,
           batch_size=256, measure_every=1, n_probes=128, seed=0, transpose_true=False,
           log=None):
@@ -219,10 +201,6 @@ def train(resb, datasets, inter_sets, true_W, noise_scale, epochs=100, lr=1e-3,
                   f"| adj={rec['adj_commit']:.3f}")
     return history
 
-
-# ======================================================================
-# 6. Run masked vs unmasked, paired
-# ======================================================================
 def run_stage1(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
                seeds=(0, 1, 2), observational_only=True, transpose_true=False):
     install_masking()
@@ -265,6 +243,5 @@ def _summary(results):
 
 
 if __name__ == "__main__":
-    # Stage 1: observational only. Check AUROC>0.5 on first run; flip transpose_true if not.
     run_stage1(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
                seeds=(0, 1, 2), observational_only=True, transpose_true=False)
