@@ -11,3 +11,9 @@ results
 env
 
 __pycache__
+
+perturb_results
+
+logs
+
+slurm_scripts
