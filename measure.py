@@ -1,14 +1,6 @@
 """
 measure.py
 ==========
-
-Model-agnostic measurement helpers. Given any residual branch `g_func`, compute
-the exact per-order traces Tr(J^k) and the stochastic estimates for both the
-basic and Neumann estimators. Nothing here knows about the toy vs the real
-model -- tomorrow, pass gumbelSoftMLP's forward as `g_func`.
-
-Keeps the ORIGINAL measurement style: `samples` probes per epoch, averaged
-(matches the existing Figure 1 single-line aesthetic).
 """
 
 import torch
@@ -16,10 +8,6 @@ from estimators import basic_terms, neumann_scalar, rademacher
 
 
 def exact_traces(g_func, x, K=3):
-    """
-    Exact Tr(J^k), k=1..K, at point x, via the full Jacobian (small n only).
-    Returns list [tr1, tr2, tr3] of batch-mean scalars, plus exact logdet.
-    """
     n = x.shape[1]
     with torch.no_grad():
         func = lambda xi: g_func(xi)
@@ -40,11 +28,6 @@ def exact_traces(g_func, x, K=3):
 
 
 def basic_epoch_estimate(g_func, make_x, n_nodes, samples=4, K=3):
-    """
-    Average the basic per-term estimates over `samples` probes (matches the
-    original code: fresh x and fresh probe per sample, then mean).
-    Returns dict with per-term means: ek1, ek2, ek3.
-    """
     per_k = [[] for _ in range(K)]
     for _ in range(samples):
         xi = make_x().requires_grad_(True)
@@ -58,14 +41,6 @@ def basic_epoch_estimate(g_func, make_x, n_nodes, samples=4, K=3):
 
 def neumann_epoch_estimate(g_func, make_x, n_nodes, samples=4, K=3,
                            mask_structural_zero=False):
-    """
-    Average the Neumann surrogate scalar over `samples` probes. Because of the
-    index shift, the standard (unmasked) surrogate's k=0 seed carries the Tr(J)
-    contribution; masking initializes the accumulator at 0.
-
-    Returns the mean surrogate scalar (a single number per epoch), matching the
-    single-line aesthetic.
-    """
     vals = []
     for _ in range(samples):
         xi = make_x().requires_grad_(True)
