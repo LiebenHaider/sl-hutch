@@ -2,10 +2,10 @@
 run_perturb_cell.py
 ====================================================================================
 
-Trains the clean NODAGS model on one condition/seed,
+Trains NODAGS model on one condition/seed,
 masked or unmasked, saves per-epoch NLL trajectory + final NLL + MAE to one file.
 
-Usage (for SLURM-like clusters):
+Usage (example for SLURM-like clusters):
     python run_perturb_cell.py --condition cocult --seed 3 --masked 1 \
         --epochs 100 --n_genes 61 --data_dir datasets/perturb-cite-seq --out perturb_results
 
@@ -17,8 +17,8 @@ import argparse
 import torch
 
 from nodags_perturb import (install_masking, set_mask, load_perturb_seq, train)
-from functions import gumbelSoftMLP      # <-- EDIT path
-from resblock import iResBlock           # <-- EDIT path
+from functions import gumbelSoftMLP
+from resblock import iResBlock
 
 
 def main():
