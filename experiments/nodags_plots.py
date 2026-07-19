@@ -128,7 +128,7 @@ def fig_summary_bar(stage1, stage2=None, save=None):
 
 if __name__ == "__main__":
     # example:
-    fig_mechanism("stage2_results.pt", title="NODAGS-Flows", save="fig_mech_s2.pdf")
-    fig_downstream("stage2_results.pt", title="NODAGS-Flows", save="fig_down_s2.pdf")
-    fig_summary_bar("stage1_results.pt", "stage2_results.pt", save="fig_summary.pdf")
+    fig_mechanism("synth_int_results.pt", title="NODAGS-Flows", save="fig_mech_int.pdf")
+    fig_downstream("synth_int_results.pt", title="NODAGS-Flows", save="fig_down_int.pdf")
+    fig_summary_bar("synth_obs_results.pt", "synth_int_results.pt", save="fig_summary.pdf")
     pass

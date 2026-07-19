@@ -92,8 +92,8 @@ def run_stage2(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
                                       final=hist[-1] if hist else {}))
     _summary(results)
     # save for plotting
-    torch.save(results, "stage2_results.pt")
-    print("saved -> stage2_results.pt")
+    torch.save(results, "synth_int_results.pt")
+    print("saved -> synth_int_results.pt")
     return results
 
 

@@ -223,8 +223,8 @@ def run_stage1(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
             results[key].append(dict(seed=seed, history=hist,
                                       final=hist[-1] if hist else {}))
     _summary(results)
-    torch.save(results, "stage1_results.pt")
-    print("saved -> stage1_results.pt")
+    torch.save(results, "synth_obs_results.pt")
+    print("saved -> synth_obs_results.pt")
     return results
     return results
 

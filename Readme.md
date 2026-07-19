@@ -51,12 +51,13 @@ NODAGS-Flow's `iResBlock` at runtime. No NODAGS-Flow file is modified.
 
 ```bash
 # Figure 3 (synthetic, interventional)
-python experiments/nodags_stage2.py
-python -c "import nodags_figures as f; \
-  f.fig_downstream('stage2_results.pt'); f.fig_mechanism('stage2_results.pt')"
+python experiments/nodags_int.py
+python -c "import nodags_plots as f; \
+  f.fig_downstream('synth_int_results.pt'); f.fig_mechanism('synth_int_results.pt')"
 
 # Figure 4 (Perturb-CITE-seq)
-bash submit_perturb.sh          # or run run_perturb_cell.py per cell
+bash slurm_script.sh          # create your own slurm script
+                              # or just run run_perturb_cell.py per cell
 python nodags_perturb_plot.py   # reads perturb_results/, generates fig_perturb.pdf
 ```
 
@@ -66,5 +67,5 @@ Perturb-CITE-seq (Frangieh et al., 2021): under `experiments/perturb-cite-seq/`.
 
 ## Verification
 
-- `nodags_diag_gate.py` — structural-zero check (Appendix A.2).
+- `nodags_diag_gate.py` — structural-zero check from Appendix A.2.
 -  `nodags_gradcheck.py` – gradient unbiasedness from Appendix A.3.
