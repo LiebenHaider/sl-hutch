@@ -1,15 +1,6 @@
 """
 train.py
 ========
-
-Toy contractive graph flow, adjusted from the user's original train_flow.
-Same linear residual branch, same graph construction (cycles of length >= 2,
-no self-loops so Tr(J)=0 is the structural zero), same training loop and print
-format. The ONLY additions are recording, each epoch, the stochastic estimates
-for BOTH the basic estimator and the Neumann surrogate, using the shared
-measurement functions so tomorrow's gumbelSoftMLP port is a one-function swap.
-
-Standalone: does NOT import anything from the DCCD-CONF repo.
 """
 
 import torch
@@ -34,7 +25,6 @@ def train_flow(n_nodes=5, batch_size=64, epochs=200, lr=1e-3, samples=4, K=3):
     b = torch.nn.Parameter(torch.zeros(n_nodes))
 
     def g_func(x):
-        # residual branch g(x) = x (W ⊙ A) + b   ; J = (W⊙A)^T, diag(J)=0
         masked = (W * A).expand(x.shape[0], -1, -1)
         return torch.bmm(x.unsqueeze(1), masked).squeeze(1) + b
 
@@ -46,15 +36,13 @@ def train_flow(n_nodes=5, batch_size=64, epochs=200, lr=1e-3, samples=4, K=3):
 
     optimizer = torch.optim.Adam([W, b], lr=lr)
 
-    # --- recording buffers ---
     log_exact = []
     log_trace_k1_exact, log_trace_k2_exact, log_trace_k3_exact = [], [], []
 
-    # BASIC estimator (standard, per-term)
     est_trace_k1, est_trace_k2, est_trace_k3 = [], [], []
     est_trace_total, est_trace_total_w1 = [], []
 
-    # NEUMANN surrogate (masked vs unmasked scalar per epoch)
+    # Neumann surrogate
     neu_unmasked, neu_masked = [], []
 
     n_edges = int(A.sum().item())
@@ -73,7 +61,7 @@ def train_flow(n_nodes=5, batch_size=64, epochs=200, lr=1e-3, samples=4, K=3):
         log_trace_k2_exact.append(traces[1])
         log_trace_k3_exact.append(traces[2])
 
-        # --- BASIC estimator (standard, per-term) ---
+        # --- Basic estimator ---
         ek1, ek2, ek3 = basic_epoch_estimate(g_func, make_x, n_nodes,
                                               samples=samples, K=K)
         est_trace_k1.append(ek1)
@@ -82,15 +70,12 @@ def train_flow(n_nodes=5, batch_size=64, epochs=200, lr=1e-3, samples=4, K=3):
         est_trace_total.append(-0.5 * ek2 + 1/3 * ek3)
         est_trace_total_w1.append(ek1 - 0.5 * ek2 + 1/3 * ek3)
 
-        # --- NEUMANN surrogate (unmasked vs masked scalar) ---
+        # --- Nuemann surrogate ---
         neu_unmasked.append(neumann_epoch_estimate(g_func, make_x, n_nodes,
                             samples=samples, K=K, mask_structural_zero=False))
         neu_masked.append(neumann_epoch_estimate(g_func, make_x, n_nodes,
                           samples=samples, K=K, mask_structural_zero=True))
 
-        # --- optimization step (matches original: trains on k>=2 logdet) ---
-        # Recompute the log-det approximation as a DIFFERENTIABLE tensor for the
-        # gradient step (the recorded ek2/ek3 above are floats for plotting).
         optimizer.zero_grad()
         xi = make_x().requires_grad_(True)
         v = (torch.randint(0, 2, (batch_size, n_nodes)).float() * 2 - 1)
