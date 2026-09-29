@@ -1,0 +1,45 @@
+Sat Sep 19 11:35:00 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.91.07              Driver Version: 595.91.07      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 2080 Ti     Off |   00000000:88:00.0 Off |                  N/A |
+| 30%   30C    P8             18W /  250W |       1MiB /  11264MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Running in: /home/gressmax/Schreibtisch/research/sl-hutch/experiments
+Host: cc1g01.tnt.uni-hannover.de  GPU: 0
+0.5
+
+=== STAGE 2 seed=0 unmasked ===
+Traceback (most recent call last):
+  File "/home/gressmax/Schreibtisch/research/sl-hutch/experiments/nodags_int.py", line 138, in <module>
+    run_stage2(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
+  File "/home/gressmax/Schreibtisch/research/sl-hutch/experiments/nodags_int.py", line 109, in run_stage2
+    hist = train_interventional(resb, datasets, inter_sets, true_W,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gressmax/Schreibtisch/research/sl-hutch/experiments/nodags_int.py", line 43, in train_interventional
+    e, logdetgrad = resb(xb, iset, logdet=True, neumann_grad=True)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gressmax/anaconda3/tmp/envs/hutch/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1736, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gressmax/anaconda3/tmp/envs/hutch/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1747, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gressmax/Schreibtisch/research/sl-hutch/experiments/resblock.py", line 75, in forward
+    x_inp = x - self.mu
+            ~~^~~~~~~~~
+RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!
+Cell finished with exit code 1

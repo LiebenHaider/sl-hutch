@@ -6,15 +6,25 @@ nodags_stage2.py  --  Stage 2: NODAGS controlled experiment WITH interventions
 import numpy as np
 import torch
 
-from experiments.nodags_obs import (install_masking, set_mask, make_data, edge_metrics,
-                           mechanism_metrics, dataset_nll, gumbelSoftMLP, iResBlock,
+from nodags_obs import (install_masking, set_mask, make_data, edge_metrics,
+                           dataset_nll, gumbelSoftMLP, iResBlock,
                            standard_normal_logprob)
+from mechanism_metrics_gradient import mechanism_metrics  # value AND gradient variance, correctly separated
 
 
 def train_interventional(resb, datasets, inter_sets, true_W, noise_scale,
                          epochs=100, lr=1e-3, batch_size=256, measure_every=1,
-                         n_probes=128, seed=0, transpose_true=False):
-    """Train on all intervention sets, each batch masked by its intervention."""
+                         mech_measure_every=1, n_probes=128, seed=0,
+                         transpose_true=False):
+    """Train on all intervention sets, each batch masked by its intervention.
+
+    measure_every: cadence (in epochs) for cheap logging (loss, NLL, SHD, ...).
+    mech_measure_every: cadence for mechanism_metrics -- this is now much more
+        expensive than before (real backprop through resb.f's parameters,
+        128 probes x 2 estimators x 2 masking variants per call), so it runs
+        on its own, coarser schedule. Always computed on the final epoch
+        regardless of alignment, so hist[-1] (used by _summary) is complete.
+    """
     torch.manual_seed(seed)
     opt = torch.optim.Adam(resb.parameters(), lr=lr)
     n = datasets[0].shape[1]
@@ -48,9 +58,13 @@ def train_interventional(resb, datasets, inter_sets, true_W, noise_scale,
 
         if epoch % measure_every == 0:
             rec = {"epoch": epoch, "train_loss": ep_loss, "grad_norm": ep_gnorm}
-            # mechanism at frozen observational J
-            xm = torch.tensor(datasets[0][:batch_size].astype(np.float32))
-            rec.update(mechanism_metrics(resb, xm, n_probes=n_probes))
+
+            do_mech = (epoch % mech_measure_every == 0) or (epoch == epochs - 1)
+            if do_mech:
+                # mechanism at frozen observational J -- expensive, coarser cadence
+                xm = torch.tensor(datasets[0][:batch_size].astype(np.float32))
+                rec.update(mechanism_metrics(resb, xm, n_probes=n_probes))
+
             nlls = [dataset_nll(resb, datasets[i], inter_sets[i], noise_scale)
                     for i in range(len(datasets))]
             rec["val_nll"] = float(np.mean(nlls))
@@ -60,11 +74,18 @@ def train_interventional(resb, datasets, inter_sets, true_W, noise_scale,
             with torch.no_grad():
                 rec["adj_commit"] = (resb.f.get_w_adj() - 0.5).abs().mean().item()
             history.append(rec)
-            print(f"ep {epoch:3d} | loss={ep_loss:.3f} gnorm={ep_gnorm:.2e} "
-                  f"| TrJ={rec['exact_TrJ']:+.1e} nratio={rec['neu_ratio']:.1f} "
-                  f"shift(b/n)={rec['basic_shift']:+.1e}/{rec['neu_shift']:+.1e} "
-                  f"| nll={rec['val_nll']:.3f} SHD={shd} AUROC={au:.3f} AUPRC={ap:.3f} "
-                  f"| adj={rec['adj_commit']:.3f}")
+
+            if do_mech:
+                print(f"ep {epoch:3d} | loss={ep_loss:.3f} gnorm={ep_gnorm:.2e} "
+                      f"| TrJ={rec['exact_TrJ']:+.1e} "
+                      f"nval_ratio={rec['neu_val_ratio']:.1f} ngrad_ratio={rec['neu_grad_ratio']:.1f} "
+                      f"shift(b/n)={rec['basic_shift']:+.1e}/{rec['neu_shift']:+.1e} "
+                      f"| nll={rec['val_nll']:.3f} SHD={shd} AUROC={au:.3f} AUPRC={ap:.3f} "
+                      f"| adj={rec['adj_commit']:.3f}")
+            else:
+                print(f"ep {epoch:3d} | loss={ep_loss:.3f} gnorm={ep_gnorm:.2e} "
+                      f"| nll={rec['val_nll']:.3f} SHD={shd} AUROC={au:.3f} AUPRC={ap:.3f} "
+                      f"| adj={rec['adj_commit']:.3f}")
     return history
 
 
@@ -103,7 +124,10 @@ def _summary(results):
     print("=" * 70)
     def final(cond, key):
         return np.array([r["final"].get(key, np.nan) for r in results[cond]])
-    for name in ["val_nll", "shd", "auroc", "auprc", "neu_ratio", "k1_var"]:
+    for name in ["val_nll", "shd", "auroc", "auprc",
+                 "neu_val_ratio", "neu_grad_ratio",
+                 "basic_val_ratio", "basic_grad_ratio",
+                 "k1_val_var"]:
         u, m = final("unmasked", name), final("masked", name)
         print(f"  {name:10s}: unmasked={np.nanmean(u):.4f}  masked={np.nanmean(m):.4f}  "
               f"diff={np.nanmean(m-u):+.4f} +/- {np.nanstd(m-u):.4f}")
