@@ -4,7 +4,7 @@ import numpy as np
 import torch
 import math
 
-from scout_functions_softinterventions import indMLPFunction, nonlinearMLP, NoisyFunction
+from scout.scout_functions_softinterventions import indMLPFunction, nonlinearMLP, NoisyFunction
 
 def standard_normal_logprob(z, noise_scale=0.5):
     logZ = -0.5 * math.log(2 * math.pi * noise_scale**2)

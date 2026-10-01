@@ -265,6 +265,6 @@ if __name__ == "__main__":
     # example:
     # fig_mechanism("synth_int_results.pt", title="NODAGS-Flows", save="fig_mech_int.pdf")
     # fig_downstream("synth_int_results.pt", title="NODAGS-Flows", save="fig_down_int.pdf")
-    fig_complete("synth_int_results.pt", title="NODAGS-Flows", save="fig_complete_int.pdf")
+    fig_complete("scout_int_results.pt", title="NODAGS-Flows", save="fig_complete_int.pdf")
     # fig_summary_bar("synth_obs_results.pt", "synth_int_results.pt", save="fig_summary.pdf")
     pass

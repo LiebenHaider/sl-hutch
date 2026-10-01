@@ -1,5 +1,5 @@
 """
-scout_stage2.py  --  Stage 2: SCOUT controlled experiment WITH interventions
+SCOUT interventional run
 ==============================================================================
 """
 
@@ -9,22 +9,13 @@ import torch
 from nodags_obs import (install_masking, set_mask, make_data, edge_metrics,
                            dataset_nll, gumbelSoftMLP, iResBlock,
                            standard_normal_logprob)
-from mechanism_metrics_gradient import mechanism_metrics  # value AND gradient variance, correctly separated
+from mechanism_metrics_gradient import mechanism_metrics
 
 
 def train_interventional(resb, datasets, inter_sets, true_W, noise_scale,
                          epochs=100, lr=1e-3, batch_size=256, measure_every=1,
                          mech_measure_every=1, n_probes=128, seed=0,
                          transpose_true=False):
-    """Train on all intervention sets, each batch masked by its intervention.
-
-    measure_every: cadence (in epochs) for cheap logging (loss, NLL, SHD, ...).
-    mech_measure_every: cadence for mechanism_metrics -- this is now much more
-        expensive than before (real backprop through resb.f's parameters,
-        128 probes x 2 estimators x 2 masking variants per call), so it runs
-        on its own, coarser schedule. Always computed on the final epoch
-        regardless of alignment, so hist[-1] (used by _summary) is complete.
-    """
     torch.manual_seed(seed)
     opt = torch.optim.Adam(resb.parameters(), lr=lr)
     n = datasets[0].shape[1]
@@ -89,7 +80,7 @@ def train_interventional(resb, datasets, inter_sets, true_W, noise_scale,
     return history
 
 
-def run_stage2(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
+def run(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
                seeds=(0, 1, 2), n_interventions=None, transpose_true=False):
     install_masking()
     results = {"masked": [], "unmasked": []}
@@ -135,5 +126,5 @@ def _summary(results):
 
 
 if __name__ == "__main__":
-    run_stage2(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
+    run(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
                seeds=(0, 1, 2), transpose_true=False)
