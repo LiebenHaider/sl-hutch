@@ -35,7 +35,7 @@ def _standard_normal_logprob(z):
 
 def train_interventional(resb, datasets, inter_sets, true_W, n_nodes,
                          epochs=100, lr=1e-3, batch_size=256, measure_every=1,
-                         mech_measure_every=10, n_probes=128, seed=0,
+                         mech_measure_every=1, n_probes=128, seed=0,
                          obs_regime=0, transpose_true=False):
     """Train across all regimes. obs_regime: which regime index
     mechanism_metrics should freeze at for the coarse measurement

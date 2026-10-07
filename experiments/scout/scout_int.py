@@ -127,4 +127,4 @@ def _summary(results):
 
 if __name__ == "__main__":
     run(n_nodes=10, n_samples=2000, noise_scale=0.5, epochs=100,
-               seeds=list(range(10)), transpose_true=False)
+               seeds=list(range(3)), transpose_true=False)
